@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>환율 모니터링</title>
+  <style>
+/* 환율 모니터링 - 반응형 (Flexbox / Grid) */
+
+:root {
+  --color-bg: #121212;
+  --color-card: #1f1f1f;
+  --color-primary: #ffffff;
+  --color-accent: #3498db;
+  --color-up: #00e676;
+  --color-down: #ff5252;
+  --color-text: #ffffff;
+  --color-muted: #b0b0b0;
+  --shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  --radius: 12px;
+  --min-touch: 44px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+/* Main - 가로폭 340px */
+.main {
+  flex: 1;
+  max-width: 340px;
+  margin: 0 auto;
+  padding: 0.5rem 8px;
+  width: 100%;
+}
+
+/* Cards */
+.card {
+  background: var(--color-card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 0.5rem 8px;
+  margin-bottom: 0;
+}
+
+.card h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+  color: var(--color-primary);
+  border-bottom: 2px solid var(--color-accent);
+  padding-bottom: 0.35rem;
+}
+
+.card h3 {
+  margin: 1rem 0 0.5rem;
+  font-size: 1rem;
+  color: var(--color-muted);
+}
+
+/* Base date section - 한 행 */
+.base-date-section .base-date-row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0;
+  align-items: center;
+  margin: 0;
+}
+
+.base-date-section .base-date-row h2 {
+  margin: 0;
+  padding: 0;
+  font-size: 1rem;
+  color: var(--color-primary);
+  border: none;
+  flex: 0 0 80px;
+}
+
+.base-date-section .base-date-row .btn-primary {
+  margin-left: auto;
+  width: 60px;
+  min-width: 60px;
+}
+
+.date-picker-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 148px;
+  min-width: 148px;
+  height: var(--min-touch);
+  margin: 0 0 0 4px;
+  border: 1px solid #dfe6e9;
+  border-radius: 8px;
+  background: #fff;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.date-picker-wrap .date-display {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 0.25rem 0 0.4rem;
+  font-size: 0.85rem;
+  letter-spacing: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: #111;
+  box-sizing: border-box;
+  text-align: center;
+  cursor: pointer;
+}
+
+.date-picker-wrap .date-cal-btn {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-left: 1px solid #e5e5e5;
+  background: #f7f7f7;
+  color: #333;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.date-picker-wrap .date-cal-btn svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.date-picker-wrap .date-native {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  border: none;
+  margin: 0;
+  padding: 0;
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-muted);
+}
+
+/* Buttons - 최소 높이 44px (모바일 터치) */
+.btn {
+  min-height: var(--min-touch);
+  padding: 0 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn-primary {
+  background: var(--color-accent);
+  color: #fff;
+}
+
+.btn-primary:hover {
+  background: #0770c9;
+}
+
+/* Rate grid - 날짜 표기 좌측 84px부터 (기준일 행과 맞춤), 날짜 열은 내용 너비만 */
+.rate-grid {
+  display: grid;
+  gap: 0;
+  grid-template-columns: 84px auto 1fr;
+  align-items: baseline;
+}
+
+.rate-row {
+  display: contents;
+}
+
+.rate-row .label {
+  font-weight: 500;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+.rate-row .date {
+  font-size: 0.8rem;
+  color: var(--color-muted);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.rate-row .value {
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-align: right;
+}
+
+.rate-row.change-row .label {
+  grid-column: 1;
+}
+
+.rate-row.change-row .value {
+  grid-column: span 1;
+}
+
+.change.up {
+  color: var(--color-up);
+}
+
+.change.down {
+  color: var(--color-down);
+}
+
+.pct {
+  font-size: 0.9rem;
+}
+
+.pct.up { color: var(--color-up); }
+.pct.down { color: var(--color-down); }
+.pct:not(.up):not(.down) { color: var(--color-muted); }
+
+/* Calculator */
+.calculator {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #444;
+}
+
+.calc-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0;
+  margin-bottom: 0.75rem;
+  min-height: var(--min-touch);
+}
+
+.calc-row input {
+  width: 130px;
+  min-width: 130px;
+  padding: 0.5rem 0.5rem;
+  font-size: 0.9rem;
+  border: 1px solid #dfe6e9;
+  border-radius: 8px;
+  min-height: var(--min-touch);
+  text-align: right;
+}
+
+.calc-select {
+  flex: 0 0 50px;
+  min-width: 50px;
+  width: 50px;
+  padding: 0.5rem 0.35rem;
+  font-size: 0.8rem;
+  border-radius: 8px;
+  border: 1px solid #dfe6e9;
+  background: #1f1f1f;
+  color: var(--color-text);
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-image: none;
+}
+
+.calc-row .result {
+  width: 130px;
+  min-width: 130px;
+  margin-left: 0;
+  padding: 0.5rem 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: right;
+  border: 1px solid #444;
+  border-radius: 8px;
+  min-height: var(--min-touch);
+  box-sizing: border-box;
+}
+
+/* Message (loading / error) */
+.message {
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+  display: none;
+}
+
+.message.show {
+  display: block;
+}
+
+.message.loading {
+  background: #e8f4fd;
+  color: var(--color-accent);
+}
+
+.message.error {
+  background: #ffeaea;
+  color: var(--color-down);
+}
+
+.message.success {
+  background: #e8f8f0;
+  color: var(--color-up);
+}
+
+/* Footer */
+.footer {
+  text-align: center;
+  padding: 1rem;
+  font-size: 0.8rem;
+  color: var(--color-muted);
+  border-top: 1px solid #dfe6e9;
+}
+
+/* Responsive - 모바일 우선, 태블릿 이상 */
+@media (max-width: 380px) {
+  .rate-grid {
+    grid-template-columns: 84px auto 1fr;
+    gap: 0;
+  }
+}
+
+@media (min-width: 360px) {
+  .main {
+    padding: 0.5rem 8px;
+  }
+
+  .card {
+    padding: 0.5rem 8px;
+  }
+}
+  </style>
+</head>
+<body>
+  <main class="main">
+    <!-- 기준 환율 날짜 선택 (공통) -->
+    <section class="base-date-section card">
+      <div class="base-date-row">
+        <h2>기준일</h2>
+        <div class="date-picker-wrap">
+          <input type="text" id="baseDateDisplay" class="date-display" readonly value="-" aria-label="기준일 표시">
+          <button type="button" id="baseDateCalBtn" class="date-cal-btn" aria-label="달력 열기">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path fill="currentColor" d="M7 2a1 1 0 0 1 1 1v1h8V3a1 1 0 1 1 2 0v1h1a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1V3a1 1 0 0 1 1-1zm12 8H5v10h14V10zm-2-4H7v1a1 1 0 1 1-2 0V6H5v2h14V6h-1v1a1 1 0 1 1-2 0V6z"/>
+            </svg>
+          </button>
+          <input type="date" id="baseDate" class="date-native" tabindex="-1" aria-hidden="true">
+        </div>
+        <button type="button" id="applyBaseDate" class="btn btn-primary">적용</button>
+      </div>
+    </section>
+
+    <!-- USD/KRW -->
+    <section class="rate-section card" id="section-usd">
+      <h2>USD/KRW</h2>
+      <div class="rate-grid">
+        <div class="rate-row">
+          <span class="label">기준 환율</span>
+          <span class="date" id="usdBaseDate">-</span>
+          <span class="value" id="usdBaseRate">-</span>
+        </div>
+        <div class="rate-row">
+          <span class="label">현재 환율</span>
+          <span class="date" id="usdCurrentDate">-</span>
+          <span class="value" id="usdCurrentRate">-</span>
+        </div>
+        <div class="rate-row change-row">
+          <span class="label">전일 대비</span>
+          <span class="value change" id="usdDayChange">-</span>
+          <span class="value pct" id="usdDayPct">-</span>
+        </div>
+        <div class="rate-row change-row">
+          <span class="label">기준 대비</span>
+          <span class="value change" id="usdBaseChange">-</span>
+          <span class="value pct" id="usdBasePct">-</span>
+        </div>
+      </div>
+      <div class="calculator">
+        <div class="calc-row">
+          <select id="usdDirection" class="calc-select" aria-label="USD 환율 방향 선택">
+            <option value="KRW-USD">KR/US</option>
+            <option value="USD-KRW">US/KR</option>
+          </select>
+          <input type="text" id="usdAmount" placeholder="금액 입력">
+          <span class="result" id="usdCalcResult">-</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- CNY/KRW -->
+    <section class="rate-section card" id="section-cny">
+      <h2>CNY/KRW</h2>
+      <div class="rate-grid">
+        <div class="rate-row">
+          <span class="label">기준 환율</span>
+          <span class="date" id="cnyBaseDate">-</span>
+          <span class="value" id="cnyBaseRate">-</span>
+        </div>
+        <div class="rate-row">
+          <span class="label">현재 환율</span>
+          <span class="date" id="cnyCurrentDate">-</span>
+          <span class="value" id="cnyCurrentRate">-</span>
+        </div>
+        <div class="rate-row change-row">
+          <span class="label">전일 대비</span>
+          <span class="value change" id="cnyDayChange">-</span>
+          <span class="value pct" id="cnyDayPct">-</span>
+        </div>
+        <div class="rate-row change-row">
+          <span class="label">기준 대비</span>
+          <span class="value change" id="cnyBaseChange">-</span>
+          <span class="value pct" id="cnyBasePct">-</span>
+        </div>
+      </div>
+      <div class="calculator">
+        <div class="calc-row">
+          <select id="cnyDirection" class="calc-select" aria-label="CNY 환율 방향 선택">
+            <option value="KRW-CNY">KR/CN</option>
+            <option value="CNY-KRW">CN/KR</option>
+          </select>
+          <input type="text" id="cnyAmount" placeholder="금액 입력">
+          <span class="result" id="cnyCalcResult">-</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 로딩/에러 메시지 -->
+    <div id="message" class="message" role="status" aria-live="polite"></div>
+  </main>
+
+  <footer class="footer">
+    <p>환율: 공개 환율 API · 앱 실행 시점 기준 갱신</p>
+  </footer>
+
+  <script>
+/**
+ * 환율 모니터링 웹앱
+ * 공개 환율 API (open.er-api.com, Frankfurter) 사용
+ */
+(function () {
+  'use strict';
+
+  const STORAGE_KEY_BASE_DATE = 'fxBaseDate';
+  const OPEN_ER_API = 'https://open.er-api.com/v6/latest/USD';
+  const FRANKFURTER_V1 = 'https://api.frankfurter.dev/v1';
+  const FRANKFURTER_LEGACY = 'https://api.frankfurter.app';
+
+  let state = {
+    baseDate: null,
+    live: null,
+    historicalBase: null,
+    historicalPrev: null,
+    liveDate: null,
+    useFrankfurter: false
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const msgEl = () => document.getElementById('message');
+
+  function showMessage(text, type) {
+    const el = msgEl();
+    if (!el) return;
+    el.textContent = text;
+    el.className = 'message show ' + (type || '');
+  }
+
+  function hideMessage() {
+    const el = msgEl();
+    if (el) el.className = 'message';
+  }
+
+  function formatDate(str) {
+    if (!str) return '-';
+    const d = str.slice(0, 10);
+    return d.replace(/-/g, '_');
+  }
+
+  function formatDateDot(str) {
+    if (!str) return '-';
+    const d = str.slice(0, 10);
+    return d.replace(/-/g, '.');
+  }
+
+  function syncBaseDateDisplay(ymd) {
+    const display = $('baseDateDisplay');
+    if (display) display.value = formatDateDot(ymd);
+  }
+
+  function formatRate(n) {
+    if (n == null || isNaN(n)) return '-';
+    return Number(n).toLocaleString('ko-KR', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + '.-';
+  }
+
+  function formatChangeAmount(amount) {
+    if (amount == null || isNaN(amount)) return '-';
+    const arrow = amount >= 0 ? '▲ ' : '▼ ';
+    return arrow + Math.abs(amount).toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '.-';
+  }
+
+  function formatChangePct(pct, isUp) {
+    if (pct == null || isNaN(pct)) return '-';
+    const dir = isUp ? '상승' : '하락';
+    return Math.abs(pct).toFixed(2) + '% ' + dir;
+  }
+
+  function todayYmd() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+  }
+
+  function getYesterday() {
+    return shiftDate(todayYmd(), -1);
+  }
+
+  function loadBaseDate() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_BASE_DATE);
+      if (saved) {
+        const d = new Date(saved);
+        if (!isNaN(d.getTime())) return saved.slice(0, 10);
+      }
+    } catch (e) {}
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  function saveBaseDate(ymd) {
+    try {
+      localStorage.setItem(STORAGE_KEY_BASE_DATE, ymd);
+    } catch (e) {}
+  }
+
+  function fetchJson(url) {
+    return fetch(url, { cache: 'no-store' }).then((r) => {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
+  }
+
+  function toQuotes(rates, dateStr) {
+    if (!rates || rates.KRW == null) return null;
+    const usdKrw = rates.KRW;
+    const usdCny = rates.CNY;
+    return {
+      success: true,
+      date: dateStr,
+      quotes: {
+        USDKRW: usdKrw,
+        USDCNY: usdCny != null ? usdCny : 0,
+        CNYKRW: usdCny != null && usdCny !== 0 ? usdKrw / usdCny : null
+      }
+    };
+  }
+
+  function shiftDate(ymd, days) {
+    const parts = ymd.split('-').map(Number);
+    const d = new Date(parts[0], parts[1] - 1, parts[2]);
+    d.setDate(d.getDate() + days);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+  }
+
+  function fetchLive() {
+    const url = OPEN_ER_API + '?_=' + Date.now();
+    return fetchJson(url).then((data) => {
+      if (!data || data.result !== 'success' || !data.rates) {
+        throw new Error('Invalid live response');
+      }
+      const ymd = data.time_last_update_unix
+        ? new Date(data.time_last_update_unix * 1000).toISOString().slice(0, 10)
+        : new Date().toISOString().slice(0, 10);
+      const normalized = toQuotes(data.rates, ymd);
+      if (!normalized) throw new Error('Invalid live rates');
+      return normalized;
+    });
+  }
+
+  function fetchFrankfurterLatest() {
+    const url = FRANKFURTER_V1 + '/latest?base=USD&symbols=KRW,CNY&_=' + Date.now();
+    return fetchJson(url).then((data) => {
+      const normalized = toQuotes(data && data.rates, data && data.date);
+      if (!normalized) throw new Error('Invalid frankfurter latest');
+      return normalized;
+    });
+  }
+
+  function fetchHistoricalOnce(ymd) {
+    const urls = [
+      FRANKFURTER_V1 + '/' + ymd + '?base=USD&symbols=KRW,CNY',
+      FRANKFURTER_LEGACY + '/' + ymd + '?from=USD&to=KRW,CNY'
+    ];
+    let i = 0;
+    function tryUrl() {
+      if (i >= urls.length) return Promise.reject(new Error('No historical source for ' + ymd));
+      const url = urls[i++];
+      return fetchJson(url).then((data) => {
+        const normalized = toQuotes(data && data.rates, (data && data.date) || ymd);
+        if (!normalized) throw new Error('Invalid historical rates');
+        return normalized;
+      }).catch(() => tryUrl());
+    }
+    return tryUrl();
+  }
+
+  function fetchHistorical(dateYmd) {
+    let attempt = 0;
+    let ymd = dateYmd;
+    function tryDate() {
+      return fetchHistoricalOnce(ymd).catch(() => {
+        attempt += 1;
+        if (attempt > 10) return null;
+        ymd = shiftDate(ymd, -1);
+        return tryDate();
+      });
+    }
+    return tryDate();
+  }
+
+  function fetchRates() {
+    const baseYmd = state.baseDate;
+    const prevYmd = getYesterday();
+
+    showMessage('환율 정보를 불러오는 중…', 'loading');
+
+    fetchLive()
+      .catch(() => fetchFrankfurterLatest())
+      .then((live) => {
+        state.live = live;
+        state.liveDate = live.date || new Date().toISOString().slice(0, 10);
+        // 기준/전일 환율은 각각 독립 조회 (한쪽 실패해도 다른 쪽은 표시)
+        return Promise.all([
+          fetchHistorical(baseYmd).catch(() => null),
+          fetchHistorical(prevYmd).catch(() => null)
+        ]);
+      })
+      .then(([histBase, histPrev]) => {
+        state.historicalBase = histBase;
+        state.historicalPrev = histPrev;
+        if (!histBase && !histPrev) {
+          showMessage('기준/전일 환율을 불러오지 못했습니다. 다른 날짜를 선택해 보세요.', 'error');
+        } else if (!histBase) {
+          showMessage('기준일 환율을 불러오지 못했습니다. 다른 날짜를 선택해 보세요.', 'error');
+        } else {
+          hideMessage();
+        }
+        render();
+      })
+      .catch((err) => {
+        console.error(err);
+        showMessage('환율을 불러오지 못했습니다. 네트워크를 확인해 주세요.', 'error');
+        render();
+      });
+  }
+
+  function getUsdKrw(data) {
+    if (!data || !data.quotes) return null;
+    return data.quotes.USDKRW != null ? data.quotes.USDKRW : null;
+  }
+
+  function getCnyKrw(data) {
+    if (!data || !data.quotes) return null;
+    const usdKrw = data.quotes.USDKRW;
+    const usdCny = data.quotes.USDCNY;
+    if (usdKrw != null && usdCny != null && usdCny !== 0) return usdKrw / usdCny;
+    return null;
+  }
+
+  function render() {
+    const baseYmd = state.baseDate;
+    const live = state.live;
+    const histBase = state.historicalBase;
+    const histPrev = state.historicalPrev;
+    const liveDate = state.liveDate || '-';
+
+    const usdBase = getUsdKrw(histBase);
+    const usdCurrent = getUsdKrw(live);
+    const usdPrev = getUsdKrw(histPrev);
+    const cnyBase = getCnyKrw(histBase);
+    const cnyCurrent = getCnyKrw(live);
+    const cnyPrev = getCnyKrw(histPrev);
+
+    const set = (id, text) => {
+      const el = $(id);
+      if (el) el.textContent = text;
+    };
+
+    set('usdBaseDate', formatDate(baseYmd));
+    set('usdBaseRate', formatRate(usdBase));
+    set('usdCurrentDate', formatDate(liveDate));
+    set('usdCurrentRate', formatRate(usdCurrent));
+
+    if (usdPrev != null && usdCurrent != null) {
+      const diff = usdCurrent - usdPrev;
+      const pct = usdPrev !== 0 ? (diff / usdPrev) * 100 : 0;
+      const isUp = diff >= 0;
+      set('usdDayChange', formatChangeAmount(diff));
+      set('usdDayPct', formatChangePct(pct, isUp));
+      const el = $('usdDayChange');
+      if (el) el.className = 'value change ' + (isUp ? 'up' : 'down');
+      const pctEl = $('usdDayPct');
+      if (pctEl) pctEl.className = 'value pct ' + (isUp ? 'up' : 'down');
+    } else {
+      set('usdDayChange', '-');
+      set('usdDayPct', '-');
+    }
+
+    if (usdBase != null && usdCurrent != null) {
+      const diff = usdCurrent - usdBase;
+      const pct = usdBase !== 0 ? (diff / usdBase) * 100 : 0;
+      const isUp = diff >= 0;
+      set('usdBaseChange', formatChangeAmount(diff));
+      set('usdBasePct', formatChangePct(pct, isUp));
+      const el = $('usdBaseChange');
+      if (el) el.className = 'value change ' + (isUp ? 'up' : 'down');
+      const pctEl = $('usdBasePct');
+      if (pctEl) pctEl.className = 'value pct ' + (isUp ? 'up' : 'down');
+    } else {
+      set('usdBaseChange', '-');
+      set('usdBasePct', '-');
+    }
+
+    set('cnyBaseDate', formatDate(baseYmd));
+    set('cnyBaseRate', formatRate(cnyBase));
+    set('cnyCurrentDate', formatDate(liveDate));
+    set('cnyCurrentRate', formatRate(cnyCurrent));
+
+    if (cnyPrev != null && cnyCurrent != null) {
+      const diff = cnyCurrent - cnyPrev;
+      const pct = cnyPrev !== 0 ? (diff / cnyPrev) * 100 : 0;
+      const isUp = diff >= 0;
+      set('cnyDayChange', formatChangeAmount(diff));
+      set('cnyDayPct', formatChangePct(pct, isUp));
+      const el = $('cnyDayChange');
+      if (el) el.className = 'value change ' + (isUp ? 'up' : 'down');
+      const pctEl = $('cnyDayPct');
+      if (pctEl) pctEl.className = 'value pct ' + (isUp ? 'up' : 'down');
+    } else {
+      set('cnyDayChange', '-');
+      set('cnyDayPct', '-');
+    }
+
+    if (cnyBase != null && cnyCurrent != null) {
+      const diff = cnyCurrent - cnyBase;
+      const pct = cnyBase !== 0 ? (diff / cnyBase) * 100 : 0;
+      const isUp = diff >= 0;
+      set('cnyBaseChange', formatChangeAmount(diff));
+      set('cnyBasePct', formatChangePct(pct, isUp));
+      const el = $('cnyBaseChange');
+      if (el) el.className = 'value change ' + (isUp ? 'up' : 'down');
+      const pctEl = $('cnyBasePct');
+      if (pctEl) pctEl.className = 'value pct ' + (isUp ? 'up' : 'down');
+    } else {
+      set('cnyBaseChange', '-');
+      set('cnyBasePct', '-');
+    }
+
+    updateCalculator('usd', usdCurrent);
+    updateCalculator('cny', cnyCurrent);
+  }
+
+  function parseAmount(value) {
+    if (typeof value !== 'string') return NaN;
+    const raw = value.replace(/,/g, '').trim();
+    if (!raw) return NaN;
+    return parseFloat(raw);
+  }
+
+  function formatAmountInput(inputEl) {
+    if (!inputEl) return;
+    const v = parseAmount(inputEl.value);
+    if (isNaN(v) || v < 0) return;
+    inputEl.value = v.toLocaleString('ko-KR');
+  }
+
+  function updateCalculator(currency, rate) {
+    if (rate == null) {
+      if (currency === 'usd') {
+        const res = $('usdCalcResult');
+        if (res) res.textContent = '-';
+      } else if (currency === 'cny') {
+        const res = $('cnyCalcResult');
+        if (res) res.textContent = '-';
+      }
+      return;
+    }
+
+    if (currency === 'usd') {
+      const dirEl = $('usdDirection');
+      const amtEl = $('usdAmount');
+      const resEl = $('usdCalcResult');
+      if (!dirEl || !amtEl || !resEl) return;
+      const v = parseAmount(amtEl.value);
+      if (isNaN(v) || v < 0) {
+        resEl.textContent = '-';
+        return;
+      }
+      formatAmountInput(amtEl);
+      if (dirEl.value === 'KRW-USD') {
+        resEl.textContent = (v / rate).toLocaleString('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' USD';
+      } else {
+        resEl.textContent = (v * rate).toLocaleString('ko-KR', { maximumFractionDigits: 0 }) + ' KRW';
+      }
+    } else if (currency === 'cny') {
+      const dirEl = $('cnyDirection');
+      const amtEl = $('cnyAmount');
+      const resEl = $('cnyCalcResult');
+      if (!dirEl || !amtEl || !resEl) return;
+      const v = parseAmount(amtEl.value);
+      if (isNaN(v) || v < 0) {
+        resEl.textContent = '-';
+        return;
+      }
+      formatAmountInput(amtEl);
+      if (dirEl.value === 'KRW-CNY') {
+        resEl.textContent = (v / rate).toLocaleString('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' CNY';
+      } else {
+        resEl.textContent = (v * rate).toLocaleString('ko-KR', { maximumFractionDigits: 0 }) + ' KRW';
+      }
+    }
+  }
+
+  function bindCalculator() {
+    const usdRate = () => getUsdKrw(state.live);
+    const cnyRate = () => getCnyKrw(state.live);
+
+    const onUsdChange = () => updateCalculator('usd', usdRate());
+    const onCnyChange = () => updateCalculator('cny', cnyRate());
+
+    const usdDir = $('usdDirection');
+    const usdAmt = $('usdAmount');
+    if (usdDir) usdDir.addEventListener('change', onUsdChange);
+    if (usdAmt) {
+      usdAmt.addEventListener('input', onUsdChange);
+      usdAmt.addEventListener('blur', () => formatAmountInput(usdAmt));
+    }
+
+    const cnyDir = $('cnyDirection');
+    const cnyAmt = $('cnyAmount');
+    if (cnyDir) cnyDir.addEventListener('change', onCnyChange);
+    if (cnyAmt) {
+      cnyAmt.addEventListener('input', onCnyChange);
+      cnyAmt.addEventListener('blur', () => formatAmountInput(cnyAmt));
+    }
+  }
+
+  function openBaseDatePicker() {
+    const baseInput = $('baseDate');
+    if (!baseInput) return;
+    try {
+      if (typeof baseInput.showPicker === 'function') {
+        baseInput.showPicker();
+        return;
+      }
+    } catch (e) {}
+    baseInput.focus();
+    baseInput.click();
+  }
+
+  function init() {
+    state.baseDate = loadBaseDate();
+    const baseInput = $('baseDate');
+    const baseDisplay = $('baseDateDisplay');
+    const calBtn = $('baseDateCalBtn');
+
+    if (baseInput) {
+      baseInput.value = state.baseDate;
+      syncBaseDateDisplay(state.baseDate);
+      baseInput.addEventListener('change', () => {
+        const v = baseInput.value ? baseInput.value.slice(0, 10) : '';
+        if (v) syncBaseDateDisplay(v);
+      });
+      baseInput.addEventListener('input', () => {
+        const v = baseInput.value ? baseInput.value.slice(0, 10) : '';
+        if (v) syncBaseDateDisplay(v);
+      });
+    }
+
+    if (baseDisplay) baseDisplay.addEventListener('click', openBaseDatePicker);
+    if (calBtn) calBtn.addEventListener('click', openBaseDatePicker);
+
+    $('applyBaseDate').addEventListener('click', () => {
+      const v = baseInput ? baseInput.value : '';
+      if (v) {
+        state.baseDate = v.slice(0, 10);
+        saveBaseDate(state.baseDate);
+        syncBaseDateDisplay(state.baseDate);
+        fetchRates();
+      }
+    });
+
+    bindCalculator();
+    fetchRates();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();</script>
+</body>
+</html>
